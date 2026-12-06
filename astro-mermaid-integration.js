@@ -305,7 +305,10 @@ export default function astroMermaid(options = {}) {
 
         const remarkEntry = [remarkMermaidPlugin, { logger }];
         const rehypeEntry = [rehypeMermaidPlugin, { logger }];
-        const viteConfig = { optimizeDeps: { include: viteOptimizeDepsInclude } };
+        // Pre-bundling only helps the dev server. Setting it during `astro build`
+        // makes Vite start optimizing in Astro's short-lived sync server, which
+        // is closed mid-run and prints "The build was canceled" (#91).
+        const viteConfig = command === 'dev' ? { optimizeDeps: { include: viteOptimizeDepsInclude } } : {};
 
         // Newer Astro versions expose the markdown engine on
         // `config.markdown.processor`, and the deprecated top-level

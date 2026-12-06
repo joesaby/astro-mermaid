@@ -73,7 +73,32 @@ describe('astroMermaid Integration', () => {
       expect(updateCall.markdown).toBeDefined();
       expect(updateCall.markdown.remarkPlugins).toBeDefined();
       expect(updateCall.markdown.rehypePlugins).toBeDefined();
+    });
+
+    // Issue #91: pre-bundling only matters for the dev server. During
+    // `astro build` Astro's short-lived sync server gets closed while esbuild
+    // is still optimizing, printing "✘ [ERROR] The build was canceled".
+    const runSetup = async (command) => {
+      const updateConfigMock = vi.fn();
+      await astroMermaid().hooks['astro:config:setup']({
+        config: { markdown: {}, root: new URL('file:///test/') },
+        updateConfig: updateConfigMock,
+        addWatchFile: vi.fn(),
+        injectScript: vi.fn(),
+        logger: { info: vi.fn() },
+        command
+      });
+      return updateConfigMock.mock.calls[0][0];
+    };
+
+    it('should pre-bundle mermaid via optimizeDeps in dev', async () => {
+      const updateCall = await runSetup('dev');
       expect(updateCall.vite.optimizeDeps.include).toContain('mermaid');
+    });
+
+    it.each(['build', 'preview', 'sync'])('should not set optimizeDeps for %s (#91)', async (command) => {
+      const updateCall = await runSetup(command);
+      expect(updateCall.vite?.optimizeDeps).toBeUndefined();
     });
 
     it('should inject client-side scripts', async () => {
